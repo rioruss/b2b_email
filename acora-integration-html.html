@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acora ServiceNow Email Integration for Incidents</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 3rem 1.5rem;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+            animation: fadeIn 0.6s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 2.25rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+        
+        .subtitle {
+            color: #64748b;
+            font-size: 1.125rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+        
+        .nav-buttons::-webkit-scrollbar {
+            height: 6px;
+        }
+        
+        .nav-buttons::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        
+        .nav-button {
+            padding: 0.875rem 1.5rem;
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .nav-button:hover::before {
+            opacity: 1;
+        }
+        
+        .nav-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .nav-button.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .nav-button:not(.active) {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+        
+        .viz-area {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 1rem;
+            padding: 2.5rem;
+            min-height: 450px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .viz-area::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        
+        .control-buttons {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2rem;
+        }
+        
+        .control-button {
+            padding: 0.75rem 2rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 0.875rem;
+        }
+        
+        .control-button:disabled {
+            background: #e2e8f0;
+            color: #94a3b8;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        .control-button:not(:disabled) {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        
+        .control-button:not(:disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .control-button:not(:disabled):active {
+            transform: translateY(0);
+        }
+        
+        .step-desc {
+            color: #64748b;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        
+        /* Improved visual elements */
+        .icon-circle {
+            width: 5rem;
+            height: 5rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 2.5rem;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+        
+        .problem-icon {
+            background: linear-gradient(135deg, #fee2e2 0%, #fca5a5 100%);
+        }
+        
+        .solution-icon {
+            background: linear-gradient(135deg, #d1fae5 0%, #6ee7b7 100%);
+        }
+        
+        .content-center {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .section-title {
+            font-size: 2.25rem;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 1rem;
+            letter-spacing: -0.5px;
+        }
+        
+        .section-subtitle {
+            font-size: 1.25rem;
+            color: #64748b;
+            margin-bottom: 2.5rem;
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .instance-box {
+            border: 3px solid;
+            border-radius: 1rem;
+            padding: 2rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .instance-box::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        
+        .instance-box:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+        
+        .instance-box.acora {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            border-color: #3b82f6;
+        }
+        
+        .instance-box.customer {
+            background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+            border-color: #a855f7;
+        }
+        
+        .instance-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        
+        .instance-icon {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            background: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .instance-number {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 1rem;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        .customer .instance-number {
+            background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+        }
+        
+        .challenge-box {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border-left: 5px solid #dc2626;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.1);
+        }
+        
+        .challenge-box h3 {
+            color: #991b1b;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+        
+        .challenge-list {
+            list-style: none;
+        }
+        
+        .challenge-list li {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            color: #475569;
+            padding: 0.75rem;
+            background: white;
+            border-radius: 0.5rem;
+            transition: transform 0.2s;
+        }
+        
+        .challenge-list li:hover {
+            transform: translateX(4px);
+        }
+        
+        .challenge-list li strong {
+            color: #1e293b;
+        }
+        
+        .info-box {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-top: 2rem;
+            text-align: center;
+            border: 2px solid #e2e8f0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        
+        /* Enhanced FAQ styles */
+        .faq-item {
+            border: 2px solid #e2e8f0;
+            border-radius: 1rem;
+            margin-bottom: 1rem;
+            overflow: hidden;
+            transition: all 0.3s;
+            background: white;
+        }
+        
+        .faq-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+        }
+        
+        .faq-question {
+            width: 100%;
+            padding: 1.25rem 1.5rem;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: none;
+            text-align: left;
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+        
+        .faq-question:hover {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        }
+        
+        .faq-icon {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.875rem;
+            transition: transform 0.3s;
+        }
+        
+        .faq-icon.rotated {
+            transform: rotate(180deg);
+        }
+        
+        .faq-answer {
+            padding: 0 1.5rem 1.5rem;
+            color: #475569;
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .faq-answer.active {
+            display: block;
+        }
+        
+        .faq-answer ul {
+            list-style: none;
+            padding-left: 0;
+            margin: 1rem 0;
+        }
+        
+        .faq-answer li {
+            margin: 0.75rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+        }
+        
+        .faq-answer li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .warning-box {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border: 2px solid #f59e0b;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin-top: 1rem;
+            box-shadow: 0 4px 8px rgba(245, 158, 11, 0.1);
+        }
+        
+        .warning-box strong {
+            color: #92400e;
+        }
+        
+        /* Enhanced sequence diagram */
+        .seq-diagram-container {
+            background: white;
+            border: 3px solid #e2e8f0;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+        
+        .seq-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        
+        .seq-header {
+            padding: 0.875rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 700;
+            text-align: center;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        
+        .seq-header.acora {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        }
+        
+        .seq-header.customer {
+            background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+        }
+        
+        .seq-step {
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            margin-bottom: 0.75rem;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+            cursor: default;
+            border: 2px solid;
+        }
+        
+        .seq-step:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .seq-step-title {
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .seq-step.acora {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            border-color: #3b82f6;
+        }
+        
+        .seq-step.acora .seq-step-title {
+            color: #1e3a8a;
+        }
+        
+        .seq-step.customer {
+            background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+            border-color: #a855f7;
+        }
+        
+        .seq-step.customer .seq-step-title {
+            color: #581c87;
+        }
+        
+        .seq-step.success {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border-color: #059669;
+            animation: successGlow 2s ease-in-out infinite;
+        }
+        
+        @keyframes successGlow {
+            0%, 100% {
+                box-shadow: 0 0 0 rgba(5, 150, 105, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 20px rgba(5, 150, 105, 0.6);
+            }
+        }
+        
+        .seq-step.success .seq-step-title {
+            color: #065f46;
+        }
+        
+        .seq-email {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin: 0.5rem 0;
+        }
+        
+        .seq-email.to-customer {
+            color: #3b82f6;
+        }
+        
+        .seq-email.to-acora {
+            color: #a855f7;
+        }
+        
+        .seq-wait {
+            height: 8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 0.75rem;
+            font-style: italic;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 0.75rem;
+            border: 2px dashed #cbd5e1;
+        }
+        
+        .seq-legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border: 2px solid #e2e8f0;
+            border-radius: 1rem;
+            font-size: 0.875rem;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .legend-box {
+            width: 1rem;
+            height: 1rem;
+            border-radius: 0.25rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .requirements-box {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left: 5px solid #f59e0b;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.1);
+        }
+        
+        .requirements-box h3 {
+            color: #92400e;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            font-size: 1.125rem;
+        }
+        
+        .benefit-list {
+            list-style: none;
+        }
+        
+        .benefit-list li {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            color: #475569;
+            padding: 0.75rem;
+            background: white;
+            border-radius: 0.5rem;
+            transition: transform 0.2s;
+        }
+        
+        .benefit-list li:hover {
+            transform: translateX(4px);
+        }
+        
+        .correct-format {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border: 2px solid #059669;
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.1);
+        }
+        
+        .incorrect-format {
+            background: linear-gradient(135deg, #fee2e2 0%, #fca5a5 100%);
+            border: 2px solid #dc2626;
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.1);
+        }
+        
+        code {
+            font-family: 'Courier New', monospace;
+            background: white;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            display: block;
+            margin: 0.5rem 0;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        /* Responsive design */
+        @media (max-width: 768px) {
+            body {
+                padding: 1.5rem 1rem;
+            }
+            
+            .card {
+                padding: 1.5rem;
+            }
+            
+            h1 {
+                font-size: 1.75rem;
+            }
+            
+            .viz-area {
+                padding: 1.5rem;
+            }
+            
+            .seq-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Acora ServiceNow Email Integration for Incidents</h1>
+            <p class="subtitle">Cross-Instance Incident Communication Using MSP Correlation ID</p>
+            
+            <div class="nav-buttons" id="navButtons"></div>
+            
+            <div class="viz-area" id="vizArea"></div>
+            
+            <div class="control-buttons">
+                <button class="control-button" id="prevBtn">← Previous</button>
+                <span class="step-desc" id="stepDesc"></span>
+                <button class="control-button" id="nextBtn">Next →</button>
+            </div>
+        </div>
+        
+        <!-- Requirements Card -->
+        <div class="card">
+            <h2 style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.875rem; font-weight: 800; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                <span style="background: linear-gradient(135deg, #059669 0%, #047857 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">✓</span> Customer Implementation Requirements
+            </h2>
+            
+            <div class="requirements-box">
+                <h3>Critical Requirements</h3>
+                <ol style="padding-left: 1.5rem; color: #92400e; font-weight: 500;">
+                    <li style="margin-bottom: 0.75rem;">Store the <strong>MSP ID</strong> received in notifications in your incident's <strong>Correlation ID</strong> field</li>
+                    <li style="margin-bottom: 0.75rem;">Include the <strong>MSP ID</strong> in the subject or body of all outbound notifications sent back to Acora</li>
+                    <li style="margin-bottom: 0.75rem;">Do <strong>NOT</strong> use your native incident number (e.g., INC0012345) for correlation with Acora</li>
+                    <li>Keep the MSP ID <strong>unchanged</strong> throughout the entire ticket lifecycle</li>
+                </ol>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+                <div class="correct-format">
+                    <h3 style="font-weight: 700; color: #065f46; margin-bottom: 0.75rem; font-size: 1.125rem;">✓ Correct Format</h3>
+                    <code>Subject: Update on MSP7492018</code>
+                    <p style="font-size: 0.875rem; color: #047857; margin-top: 0.75rem; font-weight: 600;">MSP ID clearly visible in subject</p>
+                </div>
+                
+                <div class="incorrect-format">
+                    <h3 style="font-weight: 700; color: #991b1b; margin-bottom: 0.75rem; font-size: 1.125rem;">✗ Incorrect Format</h3>
+                    <code>Subject: Update on INC0098765</code>
+                    <p style="font-size: 0.875rem; color: #b91c1c; margin-top: 0.75rem; font-weight: 600;">Using your INC number will break correlation</p>
+                </div>
+            </div>
+            
+            <div style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); border-left: 5px solid #3b82f6; padding: 1.5rem; border-radius: 1rem; margin-top: 1.5rem; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);">
+                <h3 style="font-weight: 700; color: #1e3a8a; margin-bottom: 1rem; font-size: 1.125rem;">Implementation Checklist</h3>
+                <ul style="font-size: 0.875rem; color: #1e40af; list-style: none; font-weight: 500;">
+                    <li style="margin-bottom: 0.5rem;">□ Configure inbound email action to extract MSP ID from notifications and create an incident</li>
+                    <li style="margin-bottom: 0.5rem;">□ Map MSP ID to Correlation ID field on incident creation</li>
+                    <li style="margin-bottom: 0.5rem;">□ Modify outbound notification templates to include MSP ID</li>
+                    <li style="margin-bottom: 0.5rem;">□ Test bidirectional flow with sample MSP ID</li>
+                    <li>□ Verify correlation works for updates and comments</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- FAQ Card -->
+        <div class="card">
+            <h2 style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.875rem; font-weight: 800; margin-bottom: 1.5rem;">
+                Frequently Asked Questions
+            </h2>
+            
+            <div id="faqContainer"></div>
+        </div>
+        
+        <!-- Sequence Diagram Card -->
+        <div class="card">
+            <h2 style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.875rem; font-weight: 800; margin-bottom: 0.5rem;">
+                Sequence Diagram
+            </h2>
+            <p style="color: #64748b; margin-bottom: 2rem; font-size: 1.125rem;">Detailed Email Integration Flow</p>
+            
+            <div class="seq-diagram-container">
+                <div class="seq-grid">
+                    <div>
+                        <div class="seq-header acora">Acora ServiceNow</div>
+                        <div class="seq-step acora">
+                            <div class="seq-step-title">1. B2B User Action</div>
+                            <div style="color: #64748b;">User creates incident</div>
+                        </div>
+                        <div class="seq-step acora">
+                            <div class="seq-step-title">2. Generate Incident</div>
+                            <div style="color: #64748b;">Create INC0012345</div>
+                        </div>
+                        <div class="seq-step acora">
+                            <div class="seq-step-title">3. Generate MSP ID</div>
+                            <div style="color: #64748b;">MSP7492018 created</div>
+                        </div>
+                        <div class="seq-step acora">
+                            <div class="seq-step-title">4. Store Correlation ID</div>
+                            <div style="color: #64748b; font-family: monospace;">correlation_id = MSP7492018</div>
+                        </div>
+                        <div class="seq-step acora">
+                            <div class="seq-step-title">5. Send Notification</div>
+                            <div style="color: #64748b;">Subject: MSP7492018</div>
+                        </div>
+                        <div class="seq-email to-customer">📧 → Email to Customer →</div>
+                        <div class="seq-wait">⏳ Waiting for customer response...</div>
+                        <div class="seq-email to-acora">← Email from Customer ← 📧</div>
+                        <div class="seq-step acora">
+                            <div class="seq-step-title">12. Receive Email</div>
+                            <div style="color: #64748b;">From: customer</div>
+                        </div>
+                        <div class="seq-step acora">
+                            <div class="seq-step-title">13. Extract MSP ID</div>
+                            <div style="color: #64748b;">Parse email for MSP7492018</div>
+                        </div>
+                        <div class="seq-step acora">
+                            <div class="seq-step-title">14. Search Correlation</div>
+                            <div style="color: #64748b; font-family: monospace;">WHERE correlation_id = MSP7492018</div>
+                        </div>
+                        <div class="seq-step success">
+                            <div class="seq-step-title">15. Match Found ✓</div>
+                            <div style="color: #64748b;">INC0012345 located</div>
+                        </div>
+                        <div class="seq-step success">
+                            <div class="seq-step-title">16. Update Incident ✓</div>
+                            <div style="color: #64748b;">Add comment to INC0012345</div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div class="seq-header customer">Customer ServiceNow</div>
+                        <div style="height: 200px;"></div>
+                        <div class="seq-step customer">
+                            <div class="seq-step-title">6. Receive Email</div>
+                            <div style="color: #64748b;">From: acora-servicenow@...</div>
+                        </div>
+                        <div class="seq-step customer">
+                            <div class="seq-step-title">7. Inbound Action</div>
+                            <div style="color: #64748b;">Extract MSP7492018</div>
+                        </div>
+                        <div class="seq-step customer">
+                            <div class="seq-step-title">8. Create Incident</div>
+                            <div style="color: #64748b;">Generate INC0098765</div>
+                        </div>
+                        <div class="seq-step customer">
+                            <div class="seq-step-title">9. Store Correlation ID</div>
+                            <div style="color: #64748b; font-family: monospace;">correlation_id = MSP7492018</div>
+                        </div>
+                        <div class="seq-step customer">
+                            <div class="seq-step-title">10. User Updates</div>
+                            <div style="color: #64748b;">Add comment to INC0098765</div>
+                        </div>
+                        <div class="seq-step customer">
+                            <div class="seq-step-title">11. Send Notification</div>
+                            <div style="color: #64748b;">Subject: MSP7492018</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="seq-legend">
+                    <div class="legend-item">
+                        <div class="legend-box" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);"></div>
+                        <span style="color: #475569; font-weight: 600;">Acora Actions</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-box" style="background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);"></div>
+                        <span style="color: #475569; font-weight: 600;">Customer Actions</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-box" style="background: linear-gradient(135deg, #059669 0%, #047857 100%);"></div>
+                        <span style="color: #475569; font-weight: 600;">Successful Correlation</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const steps = [
+            { id: 0, label: 'Problem', desc: 'Understanding the challenge' },
+            { id: 1, label: 'Solution', desc: 'How MSP ID solves it' },
+            { id: 2, label: 'Overview', desc: 'See the complete flow' },
+            { id: 3, label: 'Step 1', desc: 'Acora generates incident & MSP ID' },
+            { id: 4, label: 'Step 2', desc: 'Notification sent to customer' },
+            { id: 5, label: 'Step 3', desc: 'Customer stores MSP ID' },
+            { id: 6, label: 'Step 4', desc: 'Customer replies with MSP ID' },
+            { id: 7, label: 'Step 5', desc: 'Acora correlates response' }
+        ];
+        
+        const faqs = [
+            {
+                q: 'What development work must the customer perform?',
+                a: `<p style="margin-bottom: 0.75rem;">The customer is responsible for all configuration on their ServiceNow instance:</p>
+                    <ul>
+                        <li>Configure inbound email action to extract MSP ID from notifications and create incidents</li>
+                        <li>Configure instance to receive emails from external instances (not default ServiceNow behavior)</li>
+                        <li>Configure outbound notification templates to include MSP ID in subject and body</li>
+                        <li>Map MSP ID to Correlation ID field (or alternative field)</li>
+                    </ul>
+                    <div class="warning-box" style="margin-top: 0.75rem;">
+                        <strong>Note:</strong> Acora does not perform development work on the customer's instance. The customer must have their own ServiceNow resources to complete implementation.
+                    </div>`
+            },
+            {
+                q: 'Does the customer need a ServiceNow administrator or developer?',
+                a: `<p>Yes, the customer needs a ServiceNow administrator or developer with the skills to:</p>
+                    <ul>
+                        <li>Configure inbound email actions</li>
+                        <li>Modify notification templates</li>
+                        <li>Configure email routing and instance settings</li>
+                    </ul>`
+            },
+            {
+                q: 'What email address will Acora notifications come from?',
+                a: `<p>The email address is specific to each customer and must be coordinated with the Acora Development team. This ensures proper email routing and security configuration between instances.</p>`
+            },
+            {
+                q: 'What user account does the customer need in Acora\'s instance?',
+                a: `<p style="margin-bottom: 0.75rem;">The customer needs a user account created in Acora's ServiceNow instance with the following requirements:</p>
+                    <ul>
+                        <li>User account must have an email address that routes to the customer's ServiceNow instance</li>
+                        <li><strong style="color: #92400e;">All Acora tickets must be logged against this user account for the integration to work</strong></li>
+                    </ul>
+                    <div style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); padding: 1rem; border-radius: 0.75rem; margin-top: 0.75rem; color: #1e40af; border: 2px solid #3b82f6;">
+                        <strong>💡 Key Point:</strong> This user account serves as the bridge for email-based communication between the two instances.
+                    </div>`
+            },
+            {
+                q: 'Can the customer use a different field instead of Correlation ID?',
+                a: `<p style="margin-bottom: 0.75rem;">Yes, the customer can use a different field internally on their instance to store the MSP ID.</p>
+                    <div class="warning-box">
+                        <strong>Key Requirement:</strong> The MSP ID must be included in outbound notifications (subject and/or body) when emailing Acora. As long as Acora receives the MSP ID in the email, correlation will work regardless of which field the customer uses internally.
+                    </div>`
+            },
+            {
+                q: 'Can the customer change email addresses after initial setup?',
+                a: `<p>Yes, email addresses can be changed after initial setup, but only with coordination with Acora. Contact the Acora Development team to request any changes to email routing or addresses.</p>`
+            }
+        ];
+        
+        let currentStep = 0;
+        
+        function renderNavButtons() {
+            const container = document.getElementById('navButtons');
+            container.innerHTML = steps.map((step, index) => `
+                <button class="nav-button ${index === currentStep ? 'active' : ''}" onclick="goToStep(${index})">
+                    ${step.label}
+                </button>
+            `).join('');
+        }
+        
+        function renderStep(stepId) {
+            const vizArea = document.getElementById('vizArea');
+            
+            switch(stepId) {
+                case 0:
+                    vizArea.innerHTML = getProblemContent();
+                    break;
+                case 1:
+                    vizArea.innerHTML = getSolutionContent();
+                    break;
+                case 2:
+                    vizArea.innerHTML = getOverviewContent();
+                    break;
+                case 3:
+                    vizArea.innerHTML = getStep1Content();
+                    break;
+                case 4:
+                    vizArea.innerHTML = getStep2Content();
+                    break;
+                case 5:
+                    vizArea.innerHTML = getStep3Content();
+                    break;
+                case 6:
+                    vizArea.innerHTML = getStep4Content();
+                    break;
+                case 7:
+                    vizArea.innerHTML = getStep5Content();
+                    break;
+            }
+        }
+        
+        function getProblemContent() {
+            return `
+                <div class="content-center">
+                    <div class="icon-circle problem-icon">⚠️</div>
+                    <h2 class="section-title">Business Challenge</h2>
+                    <p class="section-subtitle">Cross-Instance Incident Correlation Limitations</p>
+                </div>
+                
+                <div class="grid-2">
+                    <div class="instance-box acora">
+                        <div class="instance-header">
+                            <div class="instance-icon">🏢</div>
+                            <div>
+                                <h3 style="font-weight: 700; color: #1e3a8a; font-size: 1.125rem;">Acora ServiceNow</h3>
+                                <p style="font-size: 0.875rem; color: #3b82f6;">Internal incident reference</p>
+                            </div>
+                        </div>
+                        <div class="instance-number">INC0012345</div>
+                    </div>
+                    <div class="instance-box customer">
+                        <div class="instance-header">
+                            <div class="instance-icon">🏢</div>
+                            <div>
+                                <h3 style="font-weight: 700; color: #581c87; font-size: 1.125rem;">Customer ServiceNow</h3>
+                                <p style="font-size: 0.875rem; color: #a855f7;">Internal incident reference</p>
+                            </div>
+                        </div>
+                        <div class="instance-number">INC0012345</div>
+                    </div>
+                </div>
+                
+                <div class="challenge-box">
+                    <h3>Integration Challenges:</h3>
+                    <ul class="challenge-list">
+                        <li><span style="color: #dc2626; font-weight: bold; font-size: 1.25rem;">•</span> <span><strong>Ambiguous Correlation:</strong> Both instances may use identical incident numbering schemes, creating correlation conflicts</span></li>
+                        <li><span style="color: #dc2626; font-weight: bold; font-size: 1.25rem;">•</span> <span><strong>Routing Errors:</strong> Updates may be incorrectly associated with unrelated incidents</span></li>
+                        <li><span style="color: #dc2626; font-weight: bold; font-size: 1.25rem;">•</span> <span><strong>Duplicate Records:</strong> Failed correlation results in unnecessary incident creation</span></li>
+                        <li><span style="color: #dc2626; font-weight: bold; font-size: 1.25rem;">•</span> <span><strong>Manual Intervention:</strong> Staff resources required for manual record linking and reconciliation</span></li>
+                        <li><span style="color: #dc2626; font-weight: bold; font-size: 1.25rem;">•</span> <span><strong>Communication Gaps:</strong> Critical updates may be lost due to correlation failures</span></li>
+                    </ul>
+                </div>
+                
+                <div class="info-box">
+                    <p style="font-size: 1.125rem; color: #475569; font-weight: 500;"><strong>Core Issue:</strong> Default ServiceNow inbound actions attempt to correlate based on incident numbers found in email content. When independent instances communicate, overlapping numbering schemes prevent reliable automated correlation.</p>
+                </div>
+            `;
+        }
+        
+        function getSolutionContent() {
+            return `
+                <div class="content-center">
+                    <div class="icon-circle solution-icon">✅</div>
+                    <h2 class="section-title">Integration Solution</h2>
+                    <p class="section-subtitle">MSP Correlation ID Architecture</p>
+                </div>
+                
+                <div style="background: linear-gradient(135deg, #d1fae5 0%, #6ee7b7 100%); border: 3px solid #059669; border-radius: 1rem; padding: 2.5rem; margin-bottom: 2rem; text-align: center; box-shadow: 0 8px 24px rgba(5, 150, 105, 0.2);">
+                    <p style="font-size: 1.125rem; color: #065f46; margin-bottom: 1.5rem; font-weight: 600;">Implementation of a shared, unique reference identifier independent of internal incident numbering</p>
+                    <div style="background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; border-radius: 1rem; padding: 2rem; display: inline-block; box-shadow: 0 8px 16px rgba(5, 150, 105, 0.3);">
+                        <div style="font-size: 1rem; opacity: 0.9; margin-bottom: 0.5rem; letter-spacing: 1px; text-transform: uppercase;">MSP Correlation Identifier</div>
+                        <div style="font-family: 'Courier New', monospace; font-size: 3rem; font-weight: bold;">MSP7492018</div>
+                    </div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                    <div style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); border: 2px solid #3b82f6; border-radius: 0.75rem; padding: 1.25rem; text-align: center;">
+                        <div style="font-weight: 600; color: #1e3a8a; margin-bottom: 0.75rem; font-size: 0.875rem;">Acora maintains</div>
+                        <div style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 0.75rem; border-radius: 0.5rem; font-family: monospace; font-weight: bold;">INC0012345</div>
+                    </div>
+                    <div style="background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); border: 3px solid #059669; border-radius: 0.75rem; padding: 1.25rem; text-align: center;">
+                        <div style="font-weight: 700; color: #065f46; margin-bottom: 0.75rem; font-size: 0.875rem;">✦ Shared reference ✦</div>
+                        <div style="background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; padding: 0.75rem; border-radius: 0.5rem; font-family: monospace; font-weight: bold;">MSP7492018</div>
+                    </div>
+                    <div style="background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%); border: 2px solid #a855f7; border-radius: 0.75rem; padding: 1.25rem; text-align: center;">
+                        <div style="font-weight: 600; color: #581c87; margin-bottom: 0.75rem; font-size: 0.875rem;">Customer maintains</div>
+                        <div style="background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%); color: white; padding: 0.75rem; border-radius: 0.5rem; font-family: monospace; font-weight: bold;">INC0098765</div>
+                    </div>
+                </div>
+                
+                <div style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); border-left: 5px solid #3b82f6; border-radius: 1rem; padding: 2rem; margin-bottom: 1.5rem; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);">
+                    <h3 style="font-weight: 700; color: #1e3a8a; margin-bottom: 1rem; font-size: 1.125rem;">Architectural Approach:</h3>
+                    <ul style="color: #475569; list-style: none; padding: 0; font-weight: 500;">
+                        <li style="margin-bottom: 0.75rem; padding-left: 1.5rem; position: relative;">
+                            <span style="position: absolute; left: 0; color: #3b82f6; font-weight: bold;">→</span>
+                            Each organization maintains autonomous incident numbering systems
+                        </li>
+                        <li style="margin-bottom: 0.75rem; padding-left: 1.5rem; position: relative;">
+                            <span style="position: absolute; left: 0; color: #3b82f6; font-weight: bold;">→</span>
+                            A unique MSP identifier is generated for cross-instance communication
+                        </li>
+                        <li style="margin-bottom: 0.75rem; padding-left: 1.5rem; position: relative;">
+                            <span style="position: absolute; left: 0; color: #3b82f6; font-weight: bold;">→</span>
+                            Both systems store and reference the shared MSP ID for correlation purposes
+                        </li>
+                        <li style="padding-left: 1.5rem; position: relative;">
+                            <span style="position: absolute; left: 0; color: #3b82f6; font-weight: bold;">→</span>
+                            Email notifications include the MSP ID to enable accurate routing
+                        </li>
+                    </ul>
+                </div>
+                
+                <div style="background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); border: 3px solid #059669; border-radius: 1rem; padding: 2rem; box-shadow: 0 8px 16px rgba(5, 150, 105, 0.1);">
+                    <h3 style="font-weight: 700; color: #065f46; font-size: 1.25rem; margin-bottom: 1.25rem;">Business Benefits:</h3>
+                    <ul class="benefit-list">
+                        <li><span style="color: #059669; font-weight: bold; font-size: 1.25rem;">✓</span> <span><strong>Reliable Correlation:</strong> Eliminates ambiguity in incident identification across instances</span></li>
+                        <li><span style="color: #059669; font-weight: bold; font-size: 1.25rem;">✓</span> <span><strong>Automated Processing:</strong> Updates route correctly without manual intervention</span></li>
+                        <li><span style="color: #059669; font-weight: bold; font-size: 1.25rem;">✓</span> <span><strong>Operational Efficiency:</strong> Reduces administrative overhead and processing time</span></li>
+                        <li><span style="color: #059669; font-weight: bold; font-size: 1.25rem;">✓</span> <span><strong>System Independence:</strong> Preserves existing internal processes and configurations</span></li>
+                        <li><span style="color: #059669; font-weight: bold; font-size: 1.25rem;">✓</span> <span><strong>Scalable Architecture:</strong> Supports multiple partner integrations without complexity</span></li>
+                    </ul>
+                </div>
+                
+                <div class="info-box">
+                    <p style="font-size: 1.125rem; color: #475569; font-weight: 600;"><strong>Implementation Summary:</strong> Organizations store the MSP correlation identifier and include it in all cross-instance communications, enabling accurate automated routing while maintaining independent internal systems.</p>
+                </div>
+            `;
+        }
+        
+        function getOverviewContent() {
+            return `
+                <div style="display: flex; justify-content: space-around; align-items: center; flex-wrap: wrap; gap: 2.5rem; margin: 2rem 0;">
+                    <div style="text-align: center;">
+                        <div style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 2rem; border-radius: 1rem; box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3); width: 220px; transition: transform 0.3s;" onmouseover="this.style.transform='translateY(-8px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 3rem; margin-bottom: 0.75rem;">🏢</div>
+                            <h3 style="font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem;">Acora ServiceNow</h3>
+                            <p style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 1.25rem;">MSP Instance</p>
+                            <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.5rem; padding: 0.875rem; margin-bottom: 0.75rem;">
+                                <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.25rem;">Incident</div>
+                                <div style="font-family: monospace; font-weight: bold; font-size: 1.125rem;">INC0012345</div>
+                            </div>
+                            <div style="background: linear-gradient(135deg, #059669 0%, #047857 100%); border-radius: 0.5rem; padding: 0.875rem;">
+                                <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.25rem;">MSP ID</div>
+                                <div style="font-family: monospace; font-weight: bold; font-size: 1.125rem;">MSP7492018</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center;">
+                        <div style="font-size: 2rem; margin-bottom: 0.75rem; animation: bounce 2s ease-in-out infinite;">↔️</div>
+                        <div style="background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; padding: 1.5rem; border-radius: 1rem; border: 3px solid #065f46; box-shadow: 0 8px 24px rgba(5, 150, 105, 0.3);">
+                            <div style="font-weight: 700; margin-bottom: 0.5rem; font-size: 0.875rem; letter-spacing: 1px;">SHARED REFERENCE</div>
+                            <div style="font-family: monospace; font-size: 1.5rem; font-weight: bold;">MSP7492018</div>
+                        </div>
+                        <div style="font-size: 2rem; margin-top: 0.75rem; animation: bounce 2s ease-in-out infinite;">↔️</div>
+                    </div>
+                    
+                    <div style="text-align: center;">
+                        <div style="background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%); color: white; padding: 2rem; border-radius: 1rem; box-shadow: 0 8px 24px rgba(168, 85, 247, 0.3); width: 220px; transition: transform 0.3s;" onmouseover="this.style.transform='translateY(-8px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 3rem; margin-bottom: 0.75rem;">🏢</div>
+                            <h3 style="font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem;">Example Customer</h3>
+                            <p style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 1.25rem;">Customer ServiceNow</p>
+                            <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.5rem; padding: 0.875rem; margin-bottom: 0.75rem;">
+                                <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.25rem;">Incident</div>
+                                <div style="font-family: monospace; font-weight: bold; font-size: 1.125rem;">INC0098765</div>
+                            </div>
+                            <div style="background: linear-gradient(135deg, #059669 0%, #047857 100%); border-radius: 0.5rem; padding: 0.875rem;">
+                                <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.25rem;">MSP ID</div>
+                                <div style="font-family: monospace; font-weight: bold; font-size: 1.125rem;">MSP7492018</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <style>
+                    @keyframes bounce {
+                        0%, 100% { transform: translateY(0); }
+                        50% { transform: translateY(-10px); }
+                    }
+                </style>
+                
+                <div class="info-box">
+                    <p style="font-size: 1.125rem; color: #475569; font-weight: 600;">Two independent ServiceNow instances (Acora and Example Customer) with different incident numbers share a common MSP ID for correlation</p>
+                </div>
+            `;
+        }
+        
+        function getStep1Content() {
+            return `
+                <div style="max-width: 550px; margin: 0 auto;">
+                    <div style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 2.5rem; border-radius: 1rem; box-shadow: 0 20px 40px rgba(59, 130, 246, 0.3);">
+                        <div style="text-align: center; font-size: 4rem; margin-bottom: 1rem;">🏢</div>
+                        <h3 style="font-weight: 800; font-size: 1.75rem; text-align: center; margin-bottom: 1.5rem; letter-spacing: -0.5px;">Acora ServiceNow Instance</h3>
+                        
+                        <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem;">
+                            <p style="font-size: 1rem; margin-bottom: 0.75rem; font-weight: 600;">B2B User Creates Incident</p>
+                            <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.5rem; padding: 1rem; margin-bottom: 0.75rem;">
+                                <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.25rem;">New Incident Created</div>
+                                <div style="font-family: monospace; font-weight: bold; font-size: 1.5rem;">INC0012345</div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.75rem; color: #fbbf24;">
+                                <span style="font-size: 2rem;">⚡</span>
+                                <span style="font-size: 1rem; font-weight: 600;">System generates MSP ID</span>
+                            </div>
+                        </div>
+                        
+                        <div style="background: linear-gradient(135deg, #059669 0%, #047857 100%); border-radius: 0.75rem; padding: 1.5rem; box-shadow: 0 8px 16px rgba(5, 150, 105, 0.3);">
+                            <div style="font-size: 0.75rem; opacity: 0.9; margin-bottom: 0.5rem;">Correlation ID Field</div>
+                            <div style="font-family: monospace; font-weight: bold; font-size: 2rem; margin-bottom: 0.75rem;">MSP7492018</div>
+                            <p style="font-size: 0.875rem; opacity: 0.95; font-weight: 600;">✓ Randomly generated reference stored</p>
+                        </div>
+                    </div>
+                    
+                    <div class="info-box">
+                        <p style="color: #475569; font-weight: 600;">When a B2B user is detected, the system automatically generates a unique MSP reference and stores it in the Correlation ID field</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function getStep2Content() {
+            return `
+                <div style="display: flex; align-items: center; justify-content: center; gap: 2rem; flex-wrap: wrap;">
+                    <div style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 2rem; border-radius: 1rem; width: 200px; text-align: center; box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🏢</div>
+                        <h3 style="font-weight: 700; margin-bottom: 1rem; font-size: 1.125rem;">Acora ServiceNow</h3>
+                        <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.5rem; padding: 0.75rem; font-size: 0.875rem; margin-bottom: 0.5rem;">
+                            <div style="font-family: monospace;">INC0012345</div>
+                            <div style="color: #6ee7b7; font-family: monospace; font-weight: bold; margin-top: 0.25rem;">MSP7492018</div>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center;">
+                        <div style="font-size: 4rem; margin-bottom: 0.75rem;">📧</div>
+                        <div style="font-size: 2.5rem; color: #3b82f6; font-weight: bold;">→</div>
+                        <div style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); border: 3px solid #3b82f6; border-radius: 0.75rem; padding: 1.5rem; max-width: 320px; margin-top: 1rem; box-shadow: 0 8px 16px rgba(59, 130, 246, 0.2);">
+                            <div style="font-weight: 700; color: #1e3a8a; margin-bottom: 0.75rem; font-size: 1.125rem;">📮 Email Notification</div>
+                            <div style="font-size: 0.875rem;">
+                                <code style="display: block; margin: 0.5rem 0;"><strong>Subject:</strong> New incident MSP7492018</code>
+                                <code style="display: block; margin: 0.5rem 0;"><strong>Body:</strong> Reference: MSP7492018...</code>
+                            </div>
+                            <div style="margin-top: 0.75rem; font-size: 0.75rem; color: #1e40af; background: #bfdbfe; padding: 0.5rem; border-radius: 0.375rem; font-weight: 600;">
+                                ⚠️ Native INC number NOT included
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%); color: white; padding: 2rem; border-radius: 1rem; width: 200px; text-align: center; opacity: 0.6; box-shadow: 0 8px 24px rgba(168, 85, 247, 0.2);">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🏢</div>
+                        <h3 style="font-weight: 700; margin-bottom: 1rem; font-size: 1.125rem;">Example Customer</h3>
+                        <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.5rem; padding: 0.75rem; font-size: 0.875rem;">
+                            <div>⏳ Awaiting notification...</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function getStep3Content() {
+            return `
+                <div style="max-width: 550px; margin: 0 auto;">
+                    <div style="background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%); color: white; padding: 2.5rem; border-radius: 1rem; box-shadow: 0 20px 40px rgba(168, 85, 247, 0.3);">
+                        <div style="text-align: center; font-size: 4rem; margin-bottom: 1rem;">🏢</div>
+                        <h3 style="font-weight: 800; font-size: 1.75rem; text-align: center; margin-bottom: 1.5rem; letter-spacing: -0.5px;">Example Customer Instance</h3>
+                        
+                        <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem;">
+                            <p style="font-size: 1rem; margin-bottom: 0.75rem; font-weight: 600;">Inbound Action Processes Email</p>
+                            <code style="background: white; color: #581c87; display: block; margin: 0.75rem 0;">Subject: New incident MSP7492018</code>
+                            <div style="display: flex; align-items: center; gap: 0.75rem; color: #fbbf24;">
+                                <span style="font-size: 2rem;">📥</span>
+                                <span style="font-size: 1rem; font-weight: 600;">Extract MSP7492018</span>
+                            </div>
+                        </div>
+                        
+                        <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem;">
+                            <p style="font-size: 1rem; margin-bottom: 0.75rem; font-weight: 600;">Create New Incident</p>
+                            <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.5rem; padding: 1rem;">
+                                <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.25rem;">Customer's Incident Number</div>
+                                <div style="font-family: monospace; font-weight: bold; font-size: 1.5rem;">INC0098765</div>
+                            </div>
+                        </div>
+                        
+                        <div style="background: linear-gradient(135deg, #059669 0%, #047857 100%); border-radius: 0.75rem; padding: 1.5rem; box-shadow: 0 8px 16px rgba(5, 150, 105, 0.3);">
+                            <div style="display: flex; align-items: center; justify-between; margin-bottom: 0.5rem;">
+                                <div style="font-size: 0.75rem; opacity: 0.9;">Correlation ID Field</div>
+                                <span style="font-size: 1.5rem;">✓</span>
+                            </div>
+                            <div style="font-family: monospace; font-weight: bold; font-size: 2rem; margin-bottom: 0.75rem;">MSP7492018</div>
+                            <p style="font-size: 0.875rem; opacity: 0.95; font-weight: 600;">✓ MSP ID stored for future correlation</p>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 1.5rem; background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 3px solid #f59e0b; padding: 1.5rem; border-radius: 1rem; box-shadow: 0 8px 16px rgba(245, 158, 11, 0.2);">
+                        <p style="color: #92400e; font-weight: 700; margin-bottom: 0.75rem; font-size: 1.125rem;">⚠️ CRITICAL STEP</p>
+                        <p style="color: #475569; font-weight: 600;">Example Customer must extract the MSP ID from the notification and store it in their incident's Correlation ID field</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function getStep4Content() {
+            return `
+                <div style="display: flex; align-items: center; justify-content: center; gap: 2rem; flex-wrap: wrap;">
+                    <div style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 2rem; border-radius: 1rem; width: 200px; text-align: center; opacity: 0.6; box-shadow: 0 8px 24px rgba(59, 130, 246, 0.2);">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🏢</div>
+                        <h3 style="font-weight: 700; margin-bottom: 1rem; font-size: 1.125rem;">Acora ServiceNow</h3>
+                        <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.5rem; padding: 0.75rem; font-size: 0.875rem; margin-bottom: 0.5rem;">
+                            <div style="font-family: monospace;">INC0012345</div>
+                            <div style="color: #6ee7b7; font-family: monospace; font-weight: bold; margin-top: 0.25rem;">MSP7492018</div>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center;">
+                        <div style="font-size: 4rem; margin-bottom: 0.75rem;">📧</div>
+                        <div style="font-size: 2.5rem; color: #a855f7; font-weight: bold;">←</div>
+                        <div style="background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%); border: 3px solid #a855f7; border-radius: 0.75rem; padding: 1.5rem; max-width: 320px; margin-top: 1rem; box-shadow: 0 8px 16px rgba(168, 85, 247, 0.2);">
+                            <div style="font-weight: 700; color: #581c87; margin-bottom: 0.75rem; font-size: 1.125rem;">📮 Reply Email</div>
+                            <div style="font-size: 0.875rem;">
+                                <code style="display: block; margin: 0.5rem 0;"><strong>Subject:</strong> Update on MSP7492018</code>
+                                <code style="display: block; margin: 0.5rem 0;"><strong>Body:</strong> Re: MSP7492018 - We have updated...</code>
+                            </div>
+                            <div style="margin-top: 0.75rem; font-size: 0.75rem; color: #047857; background: #a7f3d0; padding: 0.5rem; border-radius: 0.375rem; font-weight: 600;">
+                                ✓ MSP ID included in notification
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%); color: white; padding: 2rem; border-radius: 1rem; width: 200px; text-align: center; box-shadow: 0 8px 24px rgba(168, 85, 247, 0.3);">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🏢</div>
+                        <h3 style="font-weight: 700; margin-bottom: 1rem; font-size: 1.125rem;">Example Customer</h3>
+                        <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.5rem; padding: 0.75rem; font-size: 0.875rem; margin-bottom: 0.5rem;">
+                            <div style="font-family: monospace;">INC0098765</div>
+                            <div style="color: #6ee7b7; font-family: monospace; font-weight: bold; margin-top: 0.25rem;">MSP7492018</div>
+                        </div>
+                        <div style="font-size: 0.75rem; margin-top: 0.75rem; font-weight: 600;">📤 Sends reply with MSP ID</div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function getStep5Content() {
+            return `
+                <div style="max-width: 550px; margin: 0 auto;">
+                    <div style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 2.5rem; border-radius: 1rem; box-shadow: 0 20px 40px rgba(59, 130, 246, 0.3);">
+                        <div style="text-align: center; font-size: 4rem; margin-bottom: 1rem;">🏢</div>
+                        <h3 style="font-weight: 800; font-size: 1.75rem; text-align: center; margin-bottom: 1.5rem; letter-spacing: -0.5px;">Acora ServiceNow Instance</h3>
+                        
+                        <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem;">
+                            <p style="font-size: 1rem; margin-bottom: 0.75rem; font-weight: 600;">Inbound Action Processes Reply</p>
+                            <code style="background: white; color: #1e3a8a; display: block; margin: 0.75rem 0;">Subject: Update on MSP7492018</code>
+                            <div style="display: flex; align-items: center; gap: 0.75rem; color: #fbbf24;">
+                                <span style="font-size: 2rem;">🔍</span>
+                                <span style="font-size: 1rem; font-weight: 600;">Search for MSP7492018</span>
+                            </div>
+                        </div>
+                        
+                        <div style="background: linear-gradient(135deg, #059669 0%, #047857 100%); border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 8px 16px rgba(5, 150, 105, 0.3);">
+                            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                                <span style="font-size: 2rem;">✓</span>
+                                <p style="font-weight: 700; font-size: 1.25rem;">Match Found!</p>
+                            </div>
+                            <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.5rem; padding: 1rem; margin-bottom: 0.75rem;">
+                                <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.25rem;">Correlation ID</div>
+                                <div style="font-family: monospace; font-weight: bold; font-size: 1.125rem;">MSP7492018</div>
+                            </div>
+                            <div style="font-size: 0.875rem; text-align: center; margin: 0.75rem 0;">↓ Maps to ↓</div>
+                            <div style="background: rgba(59, 130, 246, 0.3); border-radius: 0.5rem; padding: 1rem;">
+                                <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.25rem;">Incident</div>
+                                <div style="font-family: monospace; font-weight: bold; font-size: 1.125rem;">INC0012345</div>
+                            </div>
+                        </div>
+                        
+                        <div style="background: rgba(0, 0, 0, 0.2); border-radius: 0.75rem; padding: 1.5rem;">
+                            <p style="font-size: 1rem; font-weight: 600;">✓ Comment/Update added to INC0012345</p>
+                            <p style="font-size: 0.875rem; margin-top: 0.5rem; opacity: 0.9;">Customer's response correlated successfully</p>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 1.5rem; background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); border: 3px solid #059669; padding: 1.5rem; border-radius: 1rem; text-align: center; box-shadow: 0 8px 16px rgba(5, 150, 105, 0.2);">
+                        <p style="color: #065f46; font-weight: 700; margin-bottom: 0.75rem; font-size: 1.25rem;">✓ SUCCESS</p>
+                        <p style="color: #475569; font-weight: 600;">The Acora inbound action finds the MSP7492018 in the Correlation ID field and updates the correct incident (INC0012345)</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function goToStep(stepIndex) {
+            currentStep = stepIndex;
+            renderNavButtons();
+            renderStep(currentStep);
+            updateControls();
+        }
+        
+        function updateControls() {
+            document.getElementById('prevBtn').disabled = currentStep === 0;
+            document.getElementById('nextBtn').disabled = currentStep === steps.length - 1;
+            document.getElementById('stepDesc').textContent = steps[currentStep].desc;
+        }
+        
+        function renderFAQ() {
+            const container = document.getElementById('faqContainer');
+            container.innerHTML = faqs.map((faq, index) => `
+                <div class="faq-item">
+                    <button class="faq-question" onclick="toggleFAQ(${index})">
+                        <span>${faq.q}</span>
+                        <div class="faq-icon" id="faq-icon-${index}">▼</div>
+                    </button>
+                    <div class="faq-answer" id="faq-answer-${index}">
+                        ${faq.a}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function toggleFAQ(index) {
+            const answer = document.getElementById(`faq-answer-${index}`);
+            const icon = document.getElementById(`faq-icon-${index}`);
+            
+            if (answer.classList.contains('active')) {
+                answer.classList.remove('active');
+                icon.classList.remove('rotated');
+            } else {
+                // Close all other FAQs
+                document.querySelectorAll('.faq-answer').forEach(a => a.classList.remove('active'));
+                document.querySelectorAll('.faq-icon').forEach(i => i.classList.remove('rotated'));
+                
+                // Open this one
+                answer.classList.add('active');
+                icon.classList.add('rotated');
+            }
+        }
+        
+        // Initialize
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            if (currentStep > 0) goToStep(currentStep - 1);
+        });
+        
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            if (currentStep < steps.length - 1) goToStep(currentStep + 1);
+        });
+        
+        renderNavButtons();
+        renderStep(0);
+        updateControls();
+        renderFAQ();
+    </script>
+</body>
+</html>
